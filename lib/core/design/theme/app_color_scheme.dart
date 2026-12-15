@@ -1,67 +1,89 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Shared Material color schemes for both MedRoute interfaces.
 abstract final class AppColorScheme {
-  static final light = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF2AA7B8),
+  static const Color seed = Color(0xFF146B60);
+
+  static final ColorScheme light = ColorScheme.fromSeed(
+    seedColor: seed,
     brightness: Brightness.light,
-    primary: const Color(0xFF2AA7B8),
-    onPrimary: const Color(0xFF1C2731),
-    primaryContainer: const Color(0xFFD9F3F6),
-    onPrimaryContainer: const Color(0xFF164C54),
-    secondary: const Color(0xFF1D3557),
-    onSecondary: const Color(0xFFFFFFFF),
-    secondaryContainer: const Color(0xFFDCE6F2),
-    onSecondaryContainer: const Color(0xFF1D3557),
-    surface: const Color(0xFFF6F8FA),
-    surfaceContainerLow: const Color(0xFFFFFFFF),
-    surfaceContainer: const Color(0xFFE9EFF3),
-    onSurface: const Color(0xFF1C2731),
-    onSurfaceVariant: const Color(0xFF61707D),
-    outline: const Color(0xFF7A8894),
-    outlineVariant: const Color(0xFFD5DEE6),
-    error: const Color(0xFFCC3A36),
-    onError: const Color(0xFFFFFFFF),
-    errorContainer: const Color(0xFFF9D9D8),
-    onErrorContainer: const Color(0xFF8C211F),
-    surfaceContainerLowest: const Color(0xFFFFFFFF),
-    surfaceContainerHigh: const Color(0xFFE0E7EC),
-    surfaceContainerHighest: const Color(0xFFD5DEE6),
-    tertiary: const Color(0xFF1C7F8D),
-    onTertiary: const Color(0xFFFFFFFF),
-    tertiaryContainer: const Color(0xFFD9F3F6),
-    onTertiaryContainer: const Color(0xFF164C54),
+
+    primary: Color(0xFF146B60),
+    onPrimary: Color(0xFFFFFFFF),
+    primaryContainer: Color(0xFFC0E9DF),
+    onPrimaryContainer: Color(0xFF002D25),
+
+    secondary: Color(0xFF354C49),
+    onSecondary: Color(0xFFFFFFFF),
+    secondaryContainer: Color(0xFFD8E5E0),
+    onSecondaryContainer: Color(0xFF192F2B),
+
+    tertiary: Color(0xFF426579),
+    onTertiary: Color(0xFFFFFFFF),
+    tertiaryContainer: Color(0xFFD1E6F2),
+    onTertiaryContainer: Color(0xFF143342),
+
+    error: Color(0xFFC52F3D),
+    onError: Color(0xFFFFFFFF),
+    errorContainer: Color(0xFFFFDADB),
+    onErrorContainer: Color(0xFF410008),
+
+    surface: Color(0xFFF4F7F6),
+    onSurface: Color(0xFF192522),
+    onSurfaceVariant: Color(0xFF465650),
+
+    surfaceContainerLowest: Color(0xFFFFFFFF),
+    surfaceContainerLow: Color(0xFFEDF2EF),
+    surfaceContainer: Color(0xFFE5ECE9),
+    surfaceContainerHigh: Color(0xFFDDE5E1),
+    surfaceContainerHighest: Color(0xFFD4DFDA),
+
+    outline: Color(0xFF778780),
+    outlineVariant: Color(0xFFC2CDC7),
   );
 
-  static final dark = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF2AA7B8),
+  static final ColorScheme dark = ColorScheme.fromSeed(
+    seedColor: seed,
     brightness: Brightness.dark,
-    primary: const Color(0xFF65D1DF),
-    onPrimary: const Color(0xFF102E35),
-    primaryContainer: const Color(0xFF164C54),
-    onPrimaryContainer: const Color(0xFFD9F3F6),
-    secondary: const Color(0xFFAFC6E5),
-    onSecondary: const Color(0xFF1D3557),
-    secondaryContainer: const Color(0xFF263F60),
-    onSecondaryContainer: const Color(0xFFDCE6F2),
-    surface: const Color(0xFF111A22),
-    surfaceContainerLow: const Color(0xFF19252F),
-    surfaceContainer: const Color(0xFF22313D),
-    onSurface: const Color(0xFFEDF3F7),
-    onSurfaceVariant: const Color(0xFFB0BEC9),
-    outline: const Color(0xFF8999A6),
-    outlineVariant: const Color(0xFF354552),
-    error: const Color(0xFFFFB4AB),
-    onError: const Color(0xFF690005),
-    errorContainer: const Color(0xFF8C211F),
-    onErrorContainer: const Color(0xFFF9D9D8),
-    surfaceContainerLowest: const Color(0xFF0C141B),
-    surfaceContainerHigh: const Color(0xFF293946),
-    surfaceContainerHighest: const Color(0xFF354552),
-    tertiary: const Color(0xFF65D1DF),
-    onTertiary: const Color(0xFF102E35),
-    tertiaryContainer: const Color(0xFF164C54),
-    onTertiaryContainer: const Color(0xFFD9F3F6),
-  );
 
+    primary: Color(0xFF219B85),
+    onPrimary: Color(0xFF081B17),
+    primaryContainer: Color(0xFF146B60),
+    onPrimaryContainer: Color(0xFFFFFFFF),
+
+    secondary: Color(0xFFD4D4D4),
+    onSecondary: Color(0xFF292929),
+    secondaryContainer: Color(0xFF383838),
+    onSecondaryContainer: Color(0xFFF2F2F2),
+
+    tertiary: Color(0xFFA4CDE2),
+    onTertiary: Color(0xFF153543),
+    tertiaryContainer: Color(0xFF2B4D60),
+    onTertiaryContainer: Color(0xFFD1E6F2),
+
+    error: Color(0xFFEF535B),
+    onError: Color(0xFF20080A),
+    errorContainer: Color(0xFF93001D),
+    onErrorContainer: Color(0xFFFFDADB),
+
+    surface: Color(0xFF141414),
+    onSurface: Color(0xFFFFFFFF),
+    onSurfaceVariant: Color(0xFFC4C4C4),
+
+    surfaceContainerLowest: Color(0xFF0D0D0D),
+    surfaceContainerLow: Color(0xFF1B1B1B),
+    surfaceContainer: Color(0xFF232323),
+    surfaceContainerHigh: Color(0xFF2D2D2D),
+    surfaceContainerHighest: Color(0xFF383838),
+
+    surfaceDim: Color(0xFF141414),
+    surfaceBright: Color(0xFF3B3B3B),
+    surfaceTint: Color(0x00000000),
+
+    inverseSurface: Color(0xFFF4F4F4),
+    onInverseSurface: Color(0xFF242424),
+    inversePrimary: seed,
+
+    outline: Color(0xFF919191),
+    outlineVariant: Color(0xFF454545),
+  );
 }

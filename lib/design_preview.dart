@@ -1,100 +1,227 @@
 import 'package:material_ui/material_ui.dart';
-import 'core/design/design.dart';
+import 'package:medroute/core/design/design.dart';
 
-void main() => runApp(const DesignPreview());
+void main() => runApp(const DesignPreviewApp());
 
-class DesignPreview extends StatefulWidget {
-  const DesignPreview({super.key});
-
-  @override
-  State<DesignPreview> createState() => _DesignPreviewState();
-}
-
-class _DesignPreviewState extends State<DesignPreview> {
-  ThemeMode mode = ThemeMode.system;
+/// Standalone preview of the MedRoute design system.
+/// Run with: flutter run -t lib/design_preview.dart
+class DesignPreviewApp extends StatefulWidget {
+  const DesignPreviewApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'MedRoute Design Preview',
-    theme: AppTheme.light,
-    darkTheme: AppTheme.dark,
-    themeMode: mode,
-    home: Scaffold(
-      appBar: AppBar(
-        title: const Text('MedRoute — Design'),
-        actions: [
-          PopupMenuButton<ThemeMode>(
-            tooltip: 'Thème',
-            onSelected: (value) => setState(() => mode = value),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: ThemeMode.system, child: Text('Système')),
-              PopupMenuItem(value: ThemeMode.light, child: Text('Clair')),
-              PopupMenuItem(value: ThemeMode.dark, child: Text('Sombre')),
-            ],
-          ),
-        ],
-      ),
-      body: PageLayout(child: ListView(
-        children: [
-          const PageHeader(title: 'Design system', subtitle: 'Aperçu des composants et des couleurs'),
-          const SizedBox(height: AppSpacing.lg),
-          const _PalettePreview(),
-          const SizedBox(height: AppSpacing.lg),
-          Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
-            for (final (label, tone) in const [
-              ('En attente', StatusTone.neutral), ('En cours', StatusTone.info),
-              ('Validé', StatusTone.success), ('Retardé', StatusTone.warning),
-              ('Urgent', StatusTone.urgent), ('Hors ligne', StatusTone.offline),
-              ('Erreur', StatusTone.error),
-            ]) StatusBadge(label: label, tone: tone),
-          ]),
-          const SizedBox(height: AppSpacing.md),
-          const StatusBanner(title: 'Mode hors ligne', message: 'Données enregistrées localement.', tone: StatusTone.offline),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
-            FilledButton(onPressed: () {}, child: const Text('Action principale')),
-            OutlinedButton(onPressed: () {}, child: const Text('Action secondaire')),
-            const FilledButton(onPressed: null, child: Text('Désactivé')),
-          ]),
-          const SizedBox(height: AppSpacing.md),
-          LargeActionButton(onPressed: () {}, child: const Text('Pointer mon arrivée')),
-          const SizedBox(height: AppSpacing.md),
-          const TextField(decoration: InputDecoration(labelText: 'Nom du site')),
-          const SizedBox(height: AppSpacing.md),
-          const Card(child: Padding(padding: EdgeInsets.all(AppSpacing.md), child: Text('Carte de prélèvement'))),
-          const FeedbackState(icon: Icons.inbox_outlined, title: 'Aucun résultat', message: 'Exemple d’état vide.'),
-          const LoadingState(label: 'Chargement'),
-        ],
-      )),
-    ),
-  );
+  State<DesignPreviewApp> createState() => _DesignPreviewAppState();
 }
 
-class _PalettePreview extends StatelessWidget {
-  const _PalettePreview();
+class _DesignPreviewAppState extends State<DesignPreviewApp> {
+  ThemeMode _themeMode = ThemeMode.system;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    final s = context.semanticColors;
-    final roles = [
-      ('Primary', c.primary, c.onPrimary), ('Primary container', c.primaryContainer, c.onPrimaryContainer),
-      ('Secondary', c.secondary, c.onSecondary), ('Secondary container', c.secondaryContainer, c.onSecondaryContainer),
-      ('Surface', c.surface, c.onSurface), ('Container', c.surfaceContainer, c.onSurface),
-      ('Error', c.error, c.onError), ('Success', s.success, s.onSuccess),
-      ('Warning', s.warning, s.onWarning), ('Info', s.info, s.onInfo),
-      ('Urgent', s.urgent, s.onUrgent), ('Offline', s.offline, s.onOffline),
-    ];
-    return Wrap(
-      spacing: AppSpacing.sm, runSpacing: AppSpacing.sm,
-      children: [for (final (name, background, foreground) in roles)
-        Container(
-          width: 144,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(AppRadius.md), border: Border.all(color: c.outlineVariant)),
-          child: Text(name, style: context.typography.labelLarge?.copyWith(color: foreground)),
+    return MaterialApp(
+      title: 'MedRoute — Design preview',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: _themeMode,
+      home: _TourPreview(
+        onToggleTheme: (isDark) => setState(() {
+          _themeMode = isDark ? ThemeMode.light : ThemeMode.dark;
+        }),
+      ),
+    );
+  }
+}
+
+class _TourPreview extends StatelessWidget {
+  const _TourPreview({required this.onToggleTheme});
+
+  final ValueChanged<bool> onToggleTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.medical_services_outlined, color: colors.primary),
+            const SizedBox(width: 10),
+            const Text('MedRoute'),
+          ],
         ),
-      ],
+        actions: [
+          IconButton(
+            tooltip: isDark ? 'Thème clair' : 'Thème sombre',
+            icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+            onPressed: () => onToggleTheme(isDark),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              children: [
+                Text('Votre tournée', style: theme.textTheme.headlineMedium),
+                const SizedBox(height: 4),
+                Text(
+                  'Mardi 15 décembre · Secteur Valenciennes',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Progression du jour', style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 14),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text('2 / 5', style: theme.textTheme.headlineMedium?.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.bold,
+                            )),
+                            const SizedBox(width: 10),
+                            Text('sites validés', style: theme.textTheme.bodyMedium),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        const LinearProgressIndicator(value: 0.4),
+                        const SizedBox(height: 12),
+                        Text('3 collectes restantes', style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        )),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text('Prochaine collecte', style: theme.textTheme.titleLarge),
+                const SizedBox(height: 12),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.priority_high_rounded, color: colors.error, size: 20),
+                            const SizedBox(width: 4),
+                            Text('Collecte urgente', style: theme.textTheme.labelLarge?.copyWith(
+                              color: colors.error,
+                              fontWeight: FontWeight.w600,
+                            )),
+                            const Spacer(),
+                            const Text('10 h 30'),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Text('Centre hospitalier', style: theme.textTheme.titleLarge),
+                        const SizedBox(height: 4),
+                        Text('Valenciennes · 12 tubes à collecter', style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        )),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: () => _showPickup(context),
+                            icon: const Icon(Icons.arrow_forward_rounded),
+                            label: const Text('Ouvrir la collecte'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text('À suivre', style: theme.textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      _StopTile(
+                        name: 'Laboratoire des Tertiales',
+                        details: '11 h 15 · 8 tubes',
+                        icon: Icons.science_outlined,
+                        onTap: () => _showPickup(context, name: 'Laboratoire des Tertiales', details: '8 tubes à collecter'),
+                      ),
+                      const Divider(height: 1, indent: 56),
+                      _StopTile(
+                        name: 'Cabinet médical du Centre',
+                        details: '12 h 00 · 5 tubes',
+                        icon: Icons.local_hospital_outlined,
+                        onTap: () => _showPickup(context, name: 'Cabinet médical du Centre', details: '5 tubes à collecter'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showPickup(BuildContext context, {
+    String name = 'Centre hospitalier',
+    String details = '12 tubes à collecter',
+  }) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(name),
+        content: Text('$details.\n\nDonnées fictives de prévisualisation.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Fermer'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StopTile extends StatelessWidget {
+  const _StopTile({
+    required this.name,
+    required this.details,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String name;
+  final String details;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(name),
+      subtitle: Text(details),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
     );
   }
 }
