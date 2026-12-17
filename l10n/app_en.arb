@@ -1,0 +1,14 @@
+{
+  "@@locale": "en",
+  "appTitle": "MedRoute Courier",
+  "loginCredentialsTab": "Credentials",
+  "loginPinTab": "Quick PIN",
+  "loginButton": "Sign In",
+  "dashboardTitle": "Daily Route Sheet",
+  "urgentDispatchBanner": "URGENT PICKUP ASSIGNED",
+  "checkInButton": "Check-in Arrival",
+  "checkOutButton": "Check-out Departure",
+  "takePhotoProof": "Capture Tubes / Prescription Photo",
+  "offlineModeIndicator": "Offline Mode — Local encrypted storage active",
+  "pendingSyncCount": "{count, plural, =1{1 stop pending sync} other{{count} stops pending sync}}"
+}

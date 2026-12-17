@@ -1,0 +1,418 @@
+import 'dart:io';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../../../core/media/image_compressor.dart';
+import '../../domain/entities/pickup_site.dart';
+import '../../domain/entities/tube_type.dart';
+import '../providers/tournee_providers.dart';
+import 'qr_scanner_screen.dart';
+
+class SitePickupScreen extends ConsumerStatefulWidget {
+  final String siteId;
+  const SitePickupScreen({super.key, required this.siteId});
+
+  @override
+  ConsumerState<SitePickupScreen> createState() => _SitePickupScreenState();
+}
+
+class _SitePickupScreenState extends ConsumerState<SitePickupScreen> {
+  final Map<String, int> _tubeCounts = {};
+  final TextEditingController _incidentController = TextEditingController();
+  File? _compressedPhoto;
+  bool _isProcessing = false;
+
+  @override
+  void dispose() {
+    _incidentController.dispose();
+    super.dispose();
+  }
+
+  Future<Position?> _tryGetCurrentPosition() async {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) return null;
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        return null;
+      }
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          timeLimit: Duration(seconds: 4),
+        ),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _handleCheckIn(
+    PickupSite site, {
+    bool withQrScan = false,
+  }) async {
+    if (withQrScan) {
+      final scanned = await Navigator.of(context).push<String>(
+        MaterialPageRoute(
+          builder: (_) => QrScannerScreen(expectedSiteCode: site.siteCode),
+        ),
+      );
+      if (scanned == null || !mounted) return;
+    }
+
+    setState(() => _isProcessing = true);
+    final pos = await _tryGetCurrentPosition();
+    final repo = ref.read(tourneeRepositoryProvider);
+    final result = await repo.checkInSite(
+      site: site,
+      latitude: pos?.latitude,
+      longitude: pos?.longitude,
+    );
+
+    if (!mounted) return;
+    setState(() => _isProcessing = false);
+
+    result.when(
+      success: (updated) =>
+          ref.read(tourneeProvider.notifier).updateSite(updated),
+      failure: (err) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(err.message))),
+    );
+  }
+
+  Future<void> _captureAndCompressPhoto() async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: ImageSource.camera);
+    if (picked == null || !mounted) return;
+
+    setState(() => _isProcessing = true);
+    final result = await ImageCompressorService().compressPhoto(
+      File(picked.path),
+    );
+
+    if (!mounted) return;
+    setState(() => _isProcessing = false);
+
+    result.when(
+      success: (file) => setState(() => _compressedPhoto = file),
+      failure: (err) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(err.message),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _validateDeparture(PickupSite site) async {
+    if (site.isPhotoRequired && _compressedPhoto == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Preuve photographique obligatoire sur ce site avant le départ.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isProcessing = true);
+    final repo = ref.read(tourneeRepositoryProvider);
+    final result = await repo.completeSiteStop(
+      site: site,
+      tubes: _tubeCounts,
+      compressedPhotoPath: _compressedPhoto?.path,
+      incidentReport: _incidentController.text.trim().isEmpty
+          ? null
+          : _incidentController.text.trim(),
+    );
+
+    if (!mounted) return;
+    setState(() => _isProcessing = false);
+
+    result.when(
+      success: (updatedSite) {
+        ref.read(tourneeProvider.notifier).markSiteCompleted(updatedSite);
+        context.pop();
+      },
+      failure: (err) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(err.message))),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final site = ref.watch(siteByIdProvider(widget.siteId));
+    final tubeCatalog = ref.watch(tubeCatalogProvider);
+
+    if (site == null) {
+      return const Scaffold(body: Center(child: Text('Site introuvable')));
+    }
+
+    final hasCheckedIn = site.status == SiteStatus.inProgress;
+    final canCheckIn =
+        site.status == SiteStatus.pending || site.status == SiteStatus.delayed;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(site.name)),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isTablet = constraints.maxWidth >= 700;
+
+            return Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: isTablet
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _buildSiteHeaderAndPhoto(
+                                  site,
+                                  hasCheckedIn,
+                                ),
+                              ),
+                              const SizedBox(width: 20),
+                              Expanded(
+                                child: _buildTubesSection(
+                                  tubeCatalog,
+                                  hasCheckedIn,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildSiteHeaderAndPhoto(site, hasCheckedIn),
+                              const SizedBox(height: 16),
+                              if (hasCheckedIn)
+                                _buildTubesSection(tubeCatalog, hasCheckedIn),
+                            ],
+                          ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: hasCheckedIn
+                      ? ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.tertiary,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: _isProcessing
+                              ? null
+                              : () => _validateDeparture(site),
+                          icon: const Icon(Icons.check_circle, size: 28),
+                          label: Text(
+                            _isProcessing
+                                ? 'Enregistrement...'
+                                : 'Pointer mon départ',
+                          ),
+                        )
+                      : canCheckIn
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ElevatedButton.icon(
+                              onPressed: _isProcessing
+                                  ? null
+                                  : () => _handleCheckIn(site),
+                              icon: const Icon(Icons.location_on, size: 28),
+                              label: const Text('Pointer mon arrivée'),
+                            ),
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              onPressed: _isProcessing
+                                  ? null
+                                  : () =>
+                                        _handleCheckIn(site, withQrScan: true),
+                              icon: const Icon(Icons.qr_code_scanner, size: 24),
+                              label: const Text(
+                                'Pointer via Scan QR / Code-barres',
+                              ),
+                            ),
+                          ],
+                        )
+                      : Text(
+                          site.status == SiteStatus.completed
+                              ? 'Ce site a déjà été validé.'
+                              : 'Ce site est verrouillé et ne peut pas encore être traité.',
+                          textAlign: TextAlign.center,
+                        ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSiteHeaderAndPhoto(PickupSite site, bool hasCheckedIn) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  site.address,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.vpn_key, color: Colors.amber),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          site.accessInstructions,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (hasCheckedIn) ...[
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: _isProcessing ? null : _captureAndCompressPhoto,
+            icon: Icon(
+              _compressedPhoto != null ? Icons.check_circle : Icons.camera_alt,
+              size: 26,
+            ),
+            label: Text(
+              _compressedPhoto != null
+                  ? 'Preuve photo enregistrée (Reprendre)'
+                  : 'Photo des tubes / bons ${site.isPhotoRequired ? "(Obligatoire)" : ""}',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _incidentController,
+            decoration: const InputDecoration(
+              labelText: 'Signalement / Anomalie sur ce site (optionnel)',
+              prefixIcon: Icon(Icons.report_problem_outlined),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildTubesSection(List<TubeType> tubes, bool enabled) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Prélèvements collectés',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 10),
+        ...tubes.map((tube) {
+          final count = _tubeCounts[tube.id] ?? 0;
+          final capColor = Color(
+            int.parse(tube.capColorHex.replaceFirst('#', '0xFF')),
+          );
+
+          return Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  CircleAvatar(backgroundColor: capColor, radius: 16),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tube.label,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          tube.storageTemp,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton.filledTonal(
+                    iconSize: 30,
+                    constraints: const BoxConstraints(
+                      minWidth: 56,
+                      minHeight: 56,
+                    ),
+                    onPressed: enabled && count > 0
+                        ? () => setState(() => _tubeCounts[tube.id] = count - 1)
+                        : null,
+                    icon: const Icon(Icons.remove),
+                  ),
+                  SizedBox(
+                    width: 44,
+                    child: Text(
+                      '$count',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton.filled(
+                    iconSize: 30,
+                    constraints: const BoxConstraints(
+                      minWidth: 56,
+                      minHeight: 56,
+                    ),
+                    onPressed: enabled
+                        ? () => setState(() => _tubeCounts[tube.id] = count + 1)
+                        : null,
+                    icon: const Icon(Icons.add),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+}

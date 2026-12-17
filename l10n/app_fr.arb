@@ -1,0 +1,19 @@
+{
+  "@@locale": "fr",
+  "appTitle": "MedRoute Coursier",
+  "loginCredentialsTab": "Identifiants",
+  "loginPinTab": "Code PIN",
+  "loginButton": "Se connecter",
+  "dashboardTitle": "Feuille de route du jour",
+  "urgentDispatchBanner": "COURSE URGENTE ASSIGNÉE",
+  "checkInButton": "Pointer mon arrivée",
+  "checkOutButton": "Pointer mon départ",
+  "takePhotoProof": "Prendre photo des tubes / bons",
+  "offlineModeIndicator": "Mode Hors-Ligne (Zone blanche) — Sauvegarde locale active",
+  "pendingSyncCount": "{count, plural, =1{1 étape en attente d'envoi} other{{count} étapes en attente d'envoi}}",
+  "@pendingSyncCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  }
+}

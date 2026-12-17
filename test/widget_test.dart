@@ -1,52 +1,37 @@
-import 'dart:io';
-
-import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_flutter/hive_flutter.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:medroute/core/network/sync_queue_manager.dart';
-import 'package:medroute/main.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:medroute/core/error/app_failure.dart';
+import 'package:medroute/core/error/result.dart';
+import 'package:medroute/features/auth/domain/entities/courier_profile.dart';
+import 'package:medroute/features/auth/domain/repositories/auth_repository.dart';
+import 'package:medroute/features/auth/presentation/providers/auth_provider.dart';
+import 'package:medroute/features/auth/presentation/screens/login_screen.dart';
+
+class _MockAuthRepository extends Mock implements AuthRepository {}
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-  late Directory tempDirectory;
-
-  setUpAll(() async {
-    tempDirectory = await Directory.systemTemp.createTemp('medroute_test_');
-    Hive.init(tempDirectory.path);
-    await Hive.openBox<String>('daily_tour_box');
-    await Hive.openBox<String>('offline_sync_queue');
-  });
-
-  tearDownAll(() async {
-    await Hive.close();
-    await tempDirectory.delete(recursive: true);
-  });
-
-  testWidgets('shows an empty courier route when no stops are stored', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [syncQueueProvider.overrideWith((ref) => _FakeSyncQueue())],
-        child: const MedRouteCourierApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('Aucun site programmé pour aujourd\'hui.'),
-      findsOneWidget,
-    );
-
-    await tester.pumpWidget(const SizedBox());
-  });
-}
-
-class _FakeSyncQueue extends SyncQueueNotifier {
-  _FakeSyncQueue()
-    : super(
-        connectivityChanges: const Stream<List<ConnectivityResult>>.empty(),
+  testWidgets(
+    'Affiche l’écran de connexion MedRoute avec bascule Identifiants / PIN',
+    (tester) async {
+      final authRepository = _MockAuthRepository();
+      when(() => authRepository.restoreSession()).thenAnswer(
+        (_) async => const Success<CourierProfile?, AppFailure>(null),
       );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authRepositoryProvider.overrideWithValue(authRepository)],
+          child: const MaterialApp(home: LoginScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('MedRoute Coursier'), findsOneWidget);
+      expect(find.text('Identifiants'), findsOneWidget);
+      expect(find.text('Code PIN Rapide'), findsOneWidget);
+      expect(find.text('Se connecter'), findsOneWidget);
+    },
+  );
 }

@@ -2,8 +2,8 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/medroute.iml" filepath="$PROJECT_DIR$/medroute.iml" />
-      <module fileurl="file://$PROJECT_DIR$/android/medroute_android.iml" filepath="$PROJECT_DIR$/android/medroute_android.iml" />
+      <module fileurl="file://$PROJECT_DIR$/medroute_courier.iml" filepath="$PROJECT_DIR$/medroute_courier.iml" />
+      <module fileurl="file://$PROJECT_DIR$/android/medroute_courier_android.iml" filepath="$PROJECT_DIR$/android/medroute_courier_android.iml" />
     </modules>
   </component>
 </project>
