@@ -5,6 +5,8 @@ part 'pickup_site.g.dart';
 
 enum SiteStatus { locked, pending, inProgress, completed, delayed }
 
+const int maxProofPhotosPerSite = 6;
+
 @freezed
 abstract class PickupSite with _$PickupSite {
   const factory PickupSite({

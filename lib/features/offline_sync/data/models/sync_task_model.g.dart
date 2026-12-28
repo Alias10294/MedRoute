@@ -13,6 +13,11 @@ _SyncTaskModel _$SyncTaskModelFromJson(Map<String, dynamic> json) =>
       siteId: json['siteId'] as String,
       payload: json['payload'] as Map<String, dynamic>,
       localPhotoPath: json['localPhotoPath'] as String?,
+      localPhotoPaths:
+          (json['localPhotoPaths'] as Map<String, dynamic>?)?.map(
+            (k, e) => MapEntry(k, e as String),
+          ) ??
+          const {},
       createdAt: DateTime.parse(json['createdAt'] as String),
       retryCount: (json['retryCount'] as num?)?.toInt() ?? 0,
     );
@@ -24,6 +29,7 @@ Map<String, dynamic> _$SyncTaskModelToJson(_SyncTaskModel instance) =>
       'siteId': instance.siteId,
       'payload': instance.payload,
       'localPhotoPath': instance.localPhotoPath,
+      'localPhotoPaths': instance.localPhotoPaths,
       'createdAt': instance.createdAt.toIso8601String(),
       'retryCount': instance.retryCount,
     };

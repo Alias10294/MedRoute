@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SyncTaskModel {
 
- String get taskId; SyncActionType get actionType; String get siteId; Map<String, dynamic> get payload; String? get localPhotoPath; DateTime get createdAt; int get retryCount;
+ String get taskId; SyncActionType get actionType; String get siteId; Map<String, dynamic> get payload; String? get localPhotoPath; Map<String, String> get localPhotoPaths; DateTime get createdAt; int get retryCount;
 /// Create a copy of SyncTaskModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $SyncTaskModelCopyWith<SyncTaskModel> get copyWith => _$SyncTaskModelCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncTaskModel&&(identical(other.taskId, taskId) || other.taskId == taskId)&&(identical(other.actionType, actionType) || other.actionType == actionType)&&(identical(other.siteId, siteId) || other.siteId == siteId)&&const DeepCollectionEquality().equals(other.payload, payload)&&(identical(other.localPhotoPath, localPhotoPath) || other.localPhotoPath == localPhotoPath)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.retryCount, retryCount) || other.retryCount == retryCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SyncTaskModel&&(identical(other.taskId, taskId) || other.taskId == taskId)&&(identical(other.actionType, actionType) || other.actionType == actionType)&&(identical(other.siteId, siteId) || other.siteId == siteId)&&const DeepCollectionEquality().equals(other.payload, payload)&&(identical(other.localPhotoPath, localPhotoPath) || other.localPhotoPath == localPhotoPath)&&const DeepCollectionEquality().equals(other.localPhotoPaths, localPhotoPaths)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.retryCount, retryCount) || other.retryCount == retryCount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,taskId,actionType,siteId,const DeepCollectionEquality().hash(payload),localPhotoPath,createdAt,retryCount);
+int get hashCode => Object.hash(runtimeType,taskId,actionType,siteId,const DeepCollectionEquality().hash(payload),localPhotoPath,const DeepCollectionEquality().hash(localPhotoPaths),createdAt,retryCount);
 
 @override
 String toString() {
-  return 'SyncTaskModel(taskId: $taskId, actionType: $actionType, siteId: $siteId, payload: $payload, localPhotoPath: $localPhotoPath, createdAt: $createdAt, retryCount: $retryCount)';
+  return 'SyncTaskModel(taskId: $taskId, actionType: $actionType, siteId: $siteId, payload: $payload, localPhotoPath: $localPhotoPath, localPhotoPaths: $localPhotoPaths, createdAt: $createdAt, retryCount: $retryCount)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $SyncTaskModelCopyWith<$Res>  {
   factory $SyncTaskModelCopyWith(SyncTaskModel value, $Res Function(SyncTaskModel) _then) = _$SyncTaskModelCopyWithImpl;
 @useResult
 $Res call({
- String taskId, SyncActionType actionType, String siteId, Map<String, dynamic> payload, String? localPhotoPath, DateTime createdAt, int retryCount
+ String taskId, SyncActionType actionType, String siteId, Map<String, dynamic> payload, String? localPhotoPath, Map<String, String> localPhotoPaths, DateTime createdAt, int retryCount
 });
 
 
@@ -65,14 +65,15 @@ class _$SyncTaskModelCopyWithImpl<$Res>
 
 /// Create a copy of SyncTaskModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? taskId = null,Object? actionType = null,Object? siteId = null,Object? payload = null,Object? localPhotoPath = freezed,Object? createdAt = null,Object? retryCount = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? taskId = null,Object? actionType = null,Object? siteId = null,Object? payload = null,Object? localPhotoPath = freezed,Object? localPhotoPaths = null,Object? createdAt = null,Object? retryCount = null,}) {
   return _then(_self.copyWith(
 taskId: null == taskId ? _self.taskId : taskId // ignore: cast_nullable_to_non_nullable
 as String,actionType: null == actionType ? _self.actionType : actionType // ignore: cast_nullable_to_non_nullable
 as SyncActionType,siteId: null == siteId ? _self.siteId : siteId // ignore: cast_nullable_to_non_nullable
 as String,payload: null == payload ? _self.payload : payload // ignore: cast_nullable_to_non_nullable
 as Map<String, dynamic>,localPhotoPath: freezed == localPhotoPath ? _self.localPhotoPath : localPhotoPath // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,localPhotoPaths: null == localPhotoPaths ? _self.localPhotoPaths : localPhotoPaths // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,retryCount: null == retryCount ? _self.retryCount : retryCount // ignore: cast_nullable_to_non_nullable
 as int,
   ));
@@ -159,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String taskId,  SyncActionType actionType,  String siteId,  Map<String, dynamic> payload,  String? localPhotoPath,  DateTime createdAt,  int retryCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String taskId,  SyncActionType actionType,  String siteId,  Map<String, dynamic> payload,  String? localPhotoPath,  Map<String, String> localPhotoPaths,  DateTime createdAt,  int retryCount)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SyncTaskModel() when $default != null:
-return $default(_that.taskId,_that.actionType,_that.siteId,_that.payload,_that.localPhotoPath,_that.createdAt,_that.retryCount);case _:
+return $default(_that.taskId,_that.actionType,_that.siteId,_that.payload,_that.localPhotoPath,_that.localPhotoPaths,_that.createdAt,_that.retryCount);case _:
   return orElse();
 
 }
@@ -180,10 +181,10 @@ return $default(_that.taskId,_that.actionType,_that.siteId,_that.payload,_that.l
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String taskId,  SyncActionType actionType,  String siteId,  Map<String, dynamic> payload,  String? localPhotoPath,  DateTime createdAt,  int retryCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String taskId,  SyncActionType actionType,  String siteId,  Map<String, dynamic> payload,  String? localPhotoPath,  Map<String, String> localPhotoPaths,  DateTime createdAt,  int retryCount)  $default,) {final _that = this;
 switch (_that) {
 case _SyncTaskModel():
-return $default(_that.taskId,_that.actionType,_that.siteId,_that.payload,_that.localPhotoPath,_that.createdAt,_that.retryCount);case _:
+return $default(_that.taskId,_that.actionType,_that.siteId,_that.payload,_that.localPhotoPath,_that.localPhotoPaths,_that.createdAt,_that.retryCount);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +201,10 @@ return $default(_that.taskId,_that.actionType,_that.siteId,_that.payload,_that.l
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String taskId,  SyncActionType actionType,  String siteId,  Map<String, dynamic> payload,  String? localPhotoPath,  DateTime createdAt,  int retryCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String taskId,  SyncActionType actionType,  String siteId,  Map<String, dynamic> payload,  String? localPhotoPath,  Map<String, String> localPhotoPaths,  DateTime createdAt,  int retryCount)?  $default,) {final _that = this;
 switch (_that) {
 case _SyncTaskModel() when $default != null:
-return $default(_that.taskId,_that.actionType,_that.siteId,_that.payload,_that.localPhotoPath,_that.createdAt,_that.retryCount);case _:
+return $default(_that.taskId,_that.actionType,_that.siteId,_that.payload,_that.localPhotoPath,_that.localPhotoPaths,_that.createdAt,_that.retryCount);case _:
   return null;
 
 }
@@ -215,7 +216,7 @@ return $default(_that.taskId,_that.actionType,_that.siteId,_that.payload,_that.l
 @JsonSerializable()
 
 class _SyncTaskModel implements SyncTaskModel {
-  const _SyncTaskModel({required this.taskId, required this.actionType, required this.siteId, required final  Map<String, dynamic> payload, this.localPhotoPath, required this.createdAt, this.retryCount = 0}): _payload = payload;
+  const _SyncTaskModel({required this.taskId, required this.actionType, required this.siteId, required final  Map<String, dynamic> payload, this.localPhotoPath, final  Map<String, String> localPhotoPaths = const {}, required this.createdAt, this.retryCount = 0}): _payload = payload,_localPhotoPaths = localPhotoPaths;
   factory _SyncTaskModel.fromJson(Map<String, dynamic> json) => _$SyncTaskModelFromJson(json);
 
 @override final  String taskId;
@@ -229,6 +230,13 @@ class _SyncTaskModel implements SyncTaskModel {
 }
 
 @override final  String? localPhotoPath;
+ final  Map<String, String> _localPhotoPaths;
+@override@JsonKey() Map<String, String> get localPhotoPaths {
+  if (_localPhotoPaths is EqualUnmodifiableMapView) return _localPhotoPaths;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_localPhotoPaths);
+}
+
 @override final  DateTime createdAt;
 @override@JsonKey() final  int retryCount;
 
@@ -245,16 +253,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncTaskModel&&(identical(other.taskId, taskId) || other.taskId == taskId)&&(identical(other.actionType, actionType) || other.actionType == actionType)&&(identical(other.siteId, siteId) || other.siteId == siteId)&&const DeepCollectionEquality().equals(other._payload, _payload)&&(identical(other.localPhotoPath, localPhotoPath) || other.localPhotoPath == localPhotoPath)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.retryCount, retryCount) || other.retryCount == retryCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SyncTaskModel&&(identical(other.taskId, taskId) || other.taskId == taskId)&&(identical(other.actionType, actionType) || other.actionType == actionType)&&(identical(other.siteId, siteId) || other.siteId == siteId)&&const DeepCollectionEquality().equals(other._payload, _payload)&&(identical(other.localPhotoPath, localPhotoPath) || other.localPhotoPath == localPhotoPath)&&const DeepCollectionEquality().equals(other._localPhotoPaths, _localPhotoPaths)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.retryCount, retryCount) || other.retryCount == retryCount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,taskId,actionType,siteId,const DeepCollectionEquality().hash(_payload),localPhotoPath,createdAt,retryCount);
+int get hashCode => Object.hash(runtimeType,taskId,actionType,siteId,const DeepCollectionEquality().hash(_payload),localPhotoPath,const DeepCollectionEquality().hash(_localPhotoPaths),createdAt,retryCount);
 
 @override
 String toString() {
-  return 'SyncTaskModel(taskId: $taskId, actionType: $actionType, siteId: $siteId, payload: $payload, localPhotoPath: $localPhotoPath, createdAt: $createdAt, retryCount: $retryCount)';
+  return 'SyncTaskModel(taskId: $taskId, actionType: $actionType, siteId: $siteId, payload: $payload, localPhotoPath: $localPhotoPath, localPhotoPaths: $localPhotoPaths, createdAt: $createdAt, retryCount: $retryCount)';
 }
 
 
@@ -265,7 +273,7 @@ abstract mixin class _$SyncTaskModelCopyWith<$Res> implements $SyncTaskModelCopy
   factory _$SyncTaskModelCopyWith(_SyncTaskModel value, $Res Function(_SyncTaskModel) _then) = __$SyncTaskModelCopyWithImpl;
 @override @useResult
 $Res call({
- String taskId, SyncActionType actionType, String siteId, Map<String, dynamic> payload, String? localPhotoPath, DateTime createdAt, int retryCount
+ String taskId, SyncActionType actionType, String siteId, Map<String, dynamic> payload, String? localPhotoPath, Map<String, String> localPhotoPaths, DateTime createdAt, int retryCount
 });
 
 
@@ -282,14 +290,15 @@ class __$SyncTaskModelCopyWithImpl<$Res>
 
 /// Create a copy of SyncTaskModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? taskId = null,Object? actionType = null,Object? siteId = null,Object? payload = null,Object? localPhotoPath = freezed,Object? createdAt = null,Object? retryCount = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? taskId = null,Object? actionType = null,Object? siteId = null,Object? payload = null,Object? localPhotoPath = freezed,Object? localPhotoPaths = null,Object? createdAt = null,Object? retryCount = null,}) {
   return _then(_SyncTaskModel(
 taskId: null == taskId ? _self.taskId : taskId // ignore: cast_nullable_to_non_nullable
 as String,actionType: null == actionType ? _self.actionType : actionType // ignore: cast_nullable_to_non_nullable
 as SyncActionType,siteId: null == siteId ? _self.siteId : siteId // ignore: cast_nullable_to_non_nullable
 as String,payload: null == payload ? _self._payload : payload // ignore: cast_nullable_to_non_nullable
 as Map<String, dynamic>,localPhotoPath: freezed == localPhotoPath ? _self.localPhotoPath : localPhotoPath // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,localPhotoPaths: null == localPhotoPaths ? _self._localPhotoPaths : localPhotoPaths // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,retryCount: null == retryCount ? _self.retryCount : retryCount // ignore: cast_nullable_to_non_nullable
 as int,
   ));

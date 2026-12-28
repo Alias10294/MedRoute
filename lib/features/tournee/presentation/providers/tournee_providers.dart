@@ -8,6 +8,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../offline_sync/data/services/sync_queue_worker.dart';
 import '../../data/repositories/tournee_repository_impl.dart';
 import '../../domain/entities/pickup_site.dart';
+import '../../domain/services/route_progression.dart';
 import '../../domain/entities/tube_type.dart';
 
 final tourneeRepositoryProvider = Provider<TourneeRepositoryImpl>((ref) {
@@ -105,30 +106,17 @@ class TourneeNotifier extends Notifier<List<PickupSite>> {
   }
 
   void updateSite(PickupSite updatedSite) {
-    state = [
+    state = enforceSequentialSiteAccess([
       for (final site in state)
         if (site.id == updatedSite.id) updatedSite else site,
-    ];
+    ]);
   }
 
   void markSiteCompleted(PickupSite completedSite) {
-    final updatedList = <PickupSite>[];
-    bool unlockNext = false;
-
-    for (final site in state) {
-      if (site.id == completedSite.id) {
-        updatedList.add(completedSite);
-        if (!completedSite.isUrgent) {
-          unlockNext = true;
-        }
-      } else if (unlockNext && site.status == SiteStatus.locked) {
-        updatedList.add(site.copyWith(status: SiteStatus.pending));
-        unlockNext = false;
-      } else {
-        updatedList.add(site);
-      }
-    }
-    state = updatedList;
+    state = enforceSequentialSiteAccess([
+      for (final site in state)
+        if (site.id == completedSite.id) completedSite else site,
+    ]);
   }
 
   /// Injecte une course urgente (temps réel admin ou bouton démo)

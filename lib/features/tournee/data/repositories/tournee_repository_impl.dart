@@ -8,6 +8,7 @@ import '../../../../core/error/result.dart';
 import '../../../offline_sync/data/models/sync_task_model.dart';
 import '../../../offline_sync/data/services/sync_queue_worker.dart';
 import '../../domain/entities/pickup_site.dart';
+import '../../domain/services/route_progression.dart';
 
 class TourneeRepositoryImpl {
   final SupabaseClient? _supabase;
@@ -19,7 +20,11 @@ class TourneeRepositoryImpl {
   Future<List<PickupSite>> loadDailyTournee(String courierId) async {
     if (AppConfig.isDemoMode || _supabase == null) {
       final cached = _readCachedSites(courierId);
-      if (cached.isNotEmpty) return cached;
+      if (cached.isNotEmpty) {
+        final restored = enforceSequentialSiteAccess(cached);
+        await _saveSitesToCache(courierId, restored);
+        return restored;
+      }
       final demoSites = _buildDemoSites();
       await _saveSitesToCache(courierId, demoSites);
       return demoSites;
@@ -32,12 +37,39 @@ class TourneeRepositoryImpl {
           .eq('courier_id', courierId)
           .order('scheduled_time', ascending: true);
 
-      final sites = rows.map((json) => PickupSite.fromJson(json)).toList();
+      final remoteSites = rows
+          .map((json) => PickupSite.fromJson(json))
+          .toList();
+      final localSites = {
+        for (final site in _readCachedSites(courierId)) site.id: site,
+      };
+      final sites = enforceSequentialSiteAccess([
+        for (final remoteSite in remoteSites)
+          _mergeLocalProgress(remoteSite, localSites[remoteSite.id]),
+      ]);
       await _saveSitesToCache(courierId, sites);
       return sites;
     } catch (_) {
-      return _readCachedSites(courierId);
+      final cached = enforceSequentialSiteAccess(_readCachedSites(courierId));
+      await _saveSitesToCache(courierId, cached);
+      return cached;
     }
+  }
+
+  PickupSite _mergeLocalProgress(PickupSite remoteSite, PickupSite? localSite) {
+    if (localSite == null || remoteSite.status == SiteStatus.completed) {
+      return remoteSite;
+    }
+    if (localSite.status == SiteStatus.completed ||
+        (localSite.status == SiteStatus.inProgress &&
+            (remoteSite.status == SiteStatus.locked ||
+                remoteSite.status == SiteStatus.pending ||
+                remoteSite.status == SiteStatus.delayed)) ||
+        (remoteSite.status == SiteStatus.locked &&
+            localSite.status == SiteStatus.pending)) {
+      return localSite;
+    }
+    return remoteSite;
   }
 
   Stream<List<PickupSite>> watchUrgentSites(String courierId) {
@@ -101,9 +133,14 @@ class TourneeRepositoryImpl {
   Future<Result<PickupSite, AppFailure>> completeSiteStop({
     required PickupSite site,
     required Map<String, int> tubes,
-    String? compressedPhotoPath,
+    Map<String, String> compressedPhotoPaths = const {},
     String? incidentReport,
   }) async {
+    if (compressedPhotoPaths.length > maxProofPhotosPerSite) {
+      return const Failure(
+        CameraFailure('Un maximum de 6 photos est autorisé par site.'),
+      );
+    }
     if (site.status != SiteStatus.inProgress) {
       return const Failure(InvalidSiteStateFailure());
     }
@@ -114,7 +151,9 @@ class TourneeRepositoryImpl {
         status: SiteStatus.completed,
         departureTimestamp: now,
         collectedTubes: tubes,
-        localPhotoPath: compressedPhotoPath,
+        localPhotoPath: compressedPhotoPaths.isEmpty
+            ? null
+            : compressedPhotoPaths.values.first,
         incidentReport: incidentReport,
       );
 
@@ -125,7 +164,7 @@ class TourneeRepositoryImpl {
           taskId: const Uuid().v4(),
           actionType: SyncActionType.siteCompletion,
           siteId: site.id,
-          localPhotoPath: compressedPhotoPath,
+          localPhotoPaths: compressedPhotoPaths,
           createdAt: now,
           payload: {
             'site_id': site.id,

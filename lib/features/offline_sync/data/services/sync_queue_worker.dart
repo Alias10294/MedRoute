@@ -92,31 +92,30 @@ class SyncQueueWorker {
           continue;
         }
 
-        String? uploadedPhotoUrl;
+        final uploadedPhotoUrls = <String, String>{};
+        var photoIndex = 0;
         if (task.localPhotoPath != null) {
-          final file = File(task.localPhotoPath!);
-          if (!await file.exists()) {
-            throw const FileSystemException(
-              'Preuve photographique locale introuvable.',
-            );
-          }
-          final storagePath = 'proofs/${task.siteId}/${task.taskId}.jpg';
-          await supabase!.storage
-              .from('biological-proofs')
-              .upload(
-                storagePath,
-                file,
-                fileOptions: const FileOptions(upsert: true),
-              );
-          uploadedPhotoUrl = supabase!.storage
-              .from('biological-proofs')
-              .getPublicUrl(storagePath);
+          uploadedPhotoUrls['legacy'] = await _uploadPhoto(
+            task: task,
+            path: task.localPhotoPath!,
+            photoIndex: photoIndex++,
+          );
+        }
+        for (final entry in task.localPhotoPaths.entries) {
+          uploadedPhotoUrls[entry.key] = await _uploadPhoto(
+            task: task,
+            path: entry.value,
+            photoIndex: photoIndex++,
+          );
         }
 
         final body = {
           'id': task.taskId,
           ...task.payload,
-          if (uploadedPhotoUrl != null) 'photo_url': uploadedPhotoUrl,
+          if (uploadedPhotoUrls.isNotEmpty) ...{
+            'photo_urls': uploadedPhotoUrls,
+            'photo_url': uploadedPhotoUrls.values.first,
+          },
         };
 
         try {
@@ -135,6 +134,31 @@ class SyncQueueWorker {
       _isSyncing = false;
       if (continueAfterBatch) await processQueue();
     }
+  }
+
+  Future<String> _uploadPhoto({
+    required SyncTaskModel task,
+    required String path,
+    required int photoIndex,
+  }) async {
+    final file = File(path);
+    if (!await file.exists()) {
+      throw const FileSystemException(
+        'Preuve photographique locale introuvable.',
+      );
+    }
+    final storagePath =
+        'proofs/${task.siteId}/${task.taskId}/photo-$photoIndex.jpg';
+    await supabase!.storage
+        .from('biological-proofs')
+        .upload(
+          storagePath,
+          file,
+          fileOptions: const FileOptions(upsert: true),
+        );
+    return supabase!.storage
+        .from('biological-proofs')
+        .getPublicUrl(storagePath);
   }
 
   void _setSyncError() {

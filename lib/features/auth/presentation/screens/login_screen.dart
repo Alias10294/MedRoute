@@ -25,18 +25,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String _pinInput = '';
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final remembered = ref.read(authStateProvider).rememberedCourierForPin;
-      if (remembered != null && remembered.hasPinConfigured) {
-        setState(() => _usePinMode = true);
-      }
-    });
-  }
-
-  @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
@@ -101,29 +89,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Sélecteur Mode Identifiants vs Mode PIN Rapide (Section 2.A.1)
-                  SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment<bool>(
-                        value: false,
-                        icon: Icon(Icons.badge_outlined),
-                        label: Text('Identifiants'),
-                      ),
-                      ButtonSegment<bool>(
-                        value: true,
-                        icon: Icon(Icons.dialpad),
-                        label: Text('Code PIN Rapide'),
-                      ),
-                    ],
-                    selected: {_usePinMode},
-                    onSelectionChanged: (selection) {
-                      setState(() {
-                        _usePinMode = selection.first;
-                        _pinInput = '';
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 20),
+                  if (remembered?.hasPinConfigured == true) ...[
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment<bool>(
+                          value: false,
+                          icon: Icon(Icons.badge_outlined),
+                          label: Text('Identifiants'),
+                        ),
+                        ButtonSegment<bool>(
+                          value: true,
+                          icon: Icon(Icons.dialpad),
+                          label: Text('Code PIN Rapide'),
+                        ),
+                      ],
+                      selected: {_usePinMode},
+                      onSelectionChanged: (selection) {
+                        setState(() {
+                          _usePinMode = selection.first;
+                          _pinInput = '';
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                  ],
 
                   if (authState.errorMessage != null) ...[
                     Container(
@@ -155,7 +144,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(20),
-                      child: _usePinMode
+                      child: _usePinMode && remembered?.hasPinConfigured == true
                           ? _buildPinCard(remembered?.fullName, authState.isLoading)
                           : _buildCredentialsForm(authState.isLoading),
                     ),

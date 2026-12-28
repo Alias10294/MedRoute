@@ -13,6 +13,7 @@ abstract class SyncTaskModel with _$SyncTaskModel {
     required String siteId,
     required Map<String, dynamic> payload,
     String? localPhotoPath,
+    @Default({}) Map<String, String> localPhotoPaths,
     required DateTime createdAt,
     @Default(0) int retryCount,
   }) = _SyncTaskModel;

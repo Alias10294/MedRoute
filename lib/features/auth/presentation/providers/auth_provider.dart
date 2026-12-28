@@ -53,6 +53,7 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 
 class AuthNotifier extends Notifier<AuthState> {
   StreamSubscription<bool>? _revocationSubscription;
+  bool _cameraCaptureInProgress = false;
 
   @override
   AuthState build() {
@@ -160,6 +161,7 @@ class AuthNotifier extends Notifier<AuthState> {
 
   /// Verrouille l'écran tout en conservant l'accès rapide par code PIN
   void lockScreen() {
+    if (_cameraCaptureInProgress) return;
     _revocationSubscription?.cancel();
     final current = state.activeCourier;
     state = state.copyWith(
@@ -167,6 +169,14 @@ class AuthNotifier extends Notifier<AuthState> {
       rememberedCourierForPin: (current != null && current.hasPinConfigured) ? current : null,
       clearError: true,
     );
+  }
+
+  void beginCameraCapture() {
+    _cameraCaptureInProgress = true;
+  }
+
+  void endCameraCapture() {
+    _cameraCaptureInProgress = false;
   }
 
   Future<void> logoutCompletely() async {

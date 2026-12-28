@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/media/image_compressor.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/pickup_site.dart';
 import '../../domain/entities/tube_type.dart';
 import '../providers/tournee_providers.dart';
@@ -21,7 +22,7 @@ class SitePickupScreen extends ConsumerStatefulWidget {
 class _SitePickupScreenState extends ConsumerState<SitePickupScreen> {
   final Map<String, int> _tubeCounts = {};
   final TextEditingController _incidentController = TextEditingController();
-  File? _compressedPhoto;
+  final Map<String, File> _compressedPhotos = {};
   bool _isProcessing = false;
 
   @override
@@ -86,32 +87,60 @@ class _SitePickupScreenState extends ConsumerState<SitePickupScreen> {
     );
   }
 
-  Future<void> _captureAndCompressPhoto() async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.camera);
-    if (picked == null || !mounted) return;
+  Future<void> _captureAndCompressPhoto(TubeType tube) async {
+    if (_compressedPhotos.containsKey(tube.id) ||
+        _compressedPhotos.length >= maxProofPhotosPerSite) {
+      return;
+    }
 
+    final authNotifier = ref.read(authStateProvider.notifier);
+    authNotifier.beginCameraCapture();
     setState(() => _isProcessing = true);
-    final result = await ImageCompressorService().compressPhoto(
-      File(picked.path),
-    );
+    try {
+      final picked = await ImagePicker().pickImage(source: ImageSource.camera);
+      if (picked == null || !mounted) return;
 
-    if (!mounted) return;
-    setState(() => _isProcessing = false);
+      final result = await ImageCompressorService().compressPhoto(
+        File(picked.path),
+      );
+      if (!mounted) return;
 
-    result.when(
-      success: (file) => setState(() => _compressedPhoto = file),
-      failure: (err) => ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(err.message),
-          backgroundColor: Theme.of(context).colorScheme.error,
+      result.when(
+        success: (file) => setState(() => _compressedPhotos[tube.id] = file),
+        failure: (err) => ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(err.message),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
         ),
-      ),
-    );
+      );
+    } finally {
+      authNotifier.endCameraCapture();
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  Future<void> _removePhoto(String tubeTypeId) async {
+    final photo = _compressedPhotos.remove(tubeTypeId);
+    if (photo == null) return;
+    setState(() {});
+
+    try {
+      if (await photo.exists()) await photo.delete();
+    } on FileSystemException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Impossible de supprimer cette photo : ${error.message}',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _validateDeparture(PickupSite site) async {
-    if (site.isPhotoRequired && _compressedPhoto == null) {
+    if (site.isPhotoRequired && _compressedPhotos.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -127,7 +156,10 @@ class _SitePickupScreenState extends ConsumerState<SitePickupScreen> {
     final result = await repo.completeSiteStop(
       site: site,
       tubes: _tubeCounts,
-      compressedPhotoPath: _compressedPhoto?.path,
+      compressedPhotoPaths: {
+        for (final entry in _compressedPhotos.entries)
+          entry.key: entry.value.path,
+      },
       incidentReport: _incidentController.text.trim().isEmpty
           ? null
           : _incidentController.text.trim(),
@@ -187,6 +219,7 @@ class _SitePickupScreenState extends ConsumerState<SitePickupScreen> {
                                 child: _buildTubesSection(
                                   tubeCatalog,
                                   hasCheckedIn,
+                                  site.isPhotoRequired,
                                 ),
                               ),
                             ],
@@ -197,7 +230,11 @@ class _SitePickupScreenState extends ConsumerState<SitePickupScreen> {
                               _buildSiteHeaderAndPhoto(site, hasCheckedIn),
                               const SizedBox(height: 16),
                               if (hasCheckedIn)
-                                _buildTubesSection(tubeCatalog, hasCheckedIn),
+                                _buildTubesSection(
+                                  tubeCatalog,
+                                  hasCheckedIn,
+                                  site.isPhotoRequired,
+                                ),
                             ],
                           ),
                   ),
@@ -307,20 +344,6 @@ class _SitePickupScreenState extends ConsumerState<SitePickupScreen> {
         ),
         if (hasCheckedIn) ...[
           const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: _isProcessing ? null : _captureAndCompressPhoto,
-            icon: Icon(
-              _compressedPhoto != null ? Icons.check_circle : Icons.camera_alt,
-              size: 26,
-            ),
-            label: Text(
-              _compressedPhoto != null
-                  ? 'Preuve photo enregistrée (Reprendre)'
-                  : 'Photo des tubes / bons ${site.isPhotoRequired ? "(Obligatoire)" : ""}',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(height: 12),
           TextField(
             controller: _incidentController,
             decoration: const InputDecoration(
@@ -333,7 +356,11 @@ class _SitePickupScreenState extends ConsumerState<SitePickupScreen> {
     );
   }
 
-  Widget _buildTubesSection(List<TubeType> tubes, bool enabled) {
+  Widget _buildTubesSection(
+    List<TubeType> tubes,
+    bool enabled,
+    bool isPhotoRequired,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -341,9 +368,16 @@ class _SitePickupScreenState extends ConsumerState<SitePickupScreen> {
           'Prélèvements collectés',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
+        const SizedBox(height: 4),
+        Text(
+          'Photos justificatives : ${_compressedPhotos.length}/$maxProofPhotosPerSite'
+          '${_compressedPhotos.isEmpty && isPhotoRequired ? ' (obligatoire)' : ''}',
+          style: const TextStyle(fontSize: 13),
+        ),
         const SizedBox(height: 10),
         ...tubes.map((tube) {
           final count = _tubeCounts[tube.id] ?? 0;
+          final photo = _compressedPhotos[tube.id];
           final capColor = Color(
             int.parse(tube.capColorHex.replaceFirst('#', '0xFF')),
           );
@@ -352,61 +386,116 @@ class _SitePickupScreenState extends ConsumerState<SitePickupScreen> {
             margin: const EdgeInsets.only(bottom: 10),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  CircleAvatar(backgroundColor: capColor, radius: 16),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          tube.label,
+                  Row(
+                    children: [
+                      CircleAvatar(backgroundColor: capColor, radius: 16),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tube.label,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              tube.storageTemp,
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton.filledTonal(
+                        iconSize: 30,
+                        constraints: const BoxConstraints(
+                          minWidth: 56,
+                          minHeight: 56,
+                        ),
+                        onPressed: enabled && count > 0
+                            ? () => setState(
+                                () => _tubeCounts[tube.id] = count - 1,
+                              )
+                            : null,
+                        icon: const Icon(Icons.remove),
+                      ),
+                      SizedBox(
+                        width: 44,
+                        child: Text(
+                          '$count',
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        Text(
-                          tube.storageTemp,
-                          style: const TextStyle(fontSize: 13),
+                      ),
+                      IconButton.filled(
+                        iconSize: 30,
+                        constraints: const BoxConstraints(
+                          minWidth: 56,
+                          minHeight: 56,
+                        ),
+                        onPressed: enabled
+                            ? () => setState(
+                                () => _tubeCounts[tube.id] = count + 1,
+                              )
+                            : null,
+                        icon: const Icon(Icons.add),
+                      ),
+                    ],
+                  ),
+                  if (photo != null) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.file(
+                            photo,
+                            width: 64,
+                            height: 64,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Photo ajoutée pour ${tube.label}',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Supprimer la photo',
+                          onPressed: _isProcessing
+                              ? null
+                              : () => _removePhoto(tube.id),
+                          icon: const Icon(Icons.delete_outline),
                         ),
                       ],
                     ),
-                  ),
-                  IconButton.filledTonal(
-                    iconSize: 30,
-                    constraints: const BoxConstraints(
-                      minWidth: 56,
-                      minHeight: 56,
-                    ),
-                    onPressed: enabled && count > 0
-                        ? () => setState(() => _tubeCounts[tube.id] = count - 1)
-                        : null,
-                    icon: const Icon(Icons.remove),
-                  ),
-                  SizedBox(
-                    width: 44,
-                    child: Text(
-                      '$count',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
+                  ],
+                  if (enabled && photo == null) ...[
+                    const SizedBox(height: 4),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed:
+                            _isProcessing ||
+                                _compressedPhotos.length >=
+                                    maxProofPhotosPerSite
+                            ? null
+                            : () => _captureAndCompressPhoto(tube),
+                        icon: const Icon(Icons.camera_alt_outlined),
+                        label: const Text('Ajouter une photo pour ce type'),
                       ),
                     ),
-                  ),
-                  IconButton.filled(
-                    iconSize: 30,
-                    constraints: const BoxConstraints(
-                      minWidth: 56,
-                      minHeight: 56,
-                    ),
-                    onPressed: enabled
-                        ? () => setState(() => _tubeCounts[tube.id] = count + 1)
-                        : null,
-                    icon: const Icon(Icons.add),
-                  ),
+                  ],
                 ],
               ),
             ),

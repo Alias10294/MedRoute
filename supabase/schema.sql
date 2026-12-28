@@ -1,4 +1,4 @@
--- Schéma SQL Supabase partagé entre l'équipe Administrateur et l'équipe Coursier (Section 6)
+-- Schéma SQL Supabase partagé entre l'équipe Administrateur et l'équipe Coursier
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -52,9 +52,13 @@ create table if not exists public.pickup_logs (
   departure_at timestamptz,
   collected_tubes jsonb not null default '{}'::jsonb,
   photo_url text,
+  photo_urls jsonb not null default '{}'::jsonb,
   incident_report text,
   synced_at timestamptz not null default now()
 );
+
+alter table public.pickup_logs
+  add column if not exists photo_urls jsonb not null default '{}'::jsonb;
 
 -- Activation du Temps Réel (Realtime) pour les courses urgentes et la révocation de comptes
 alter publication supabase_realtime add table public.pickup_sites;

@@ -70,6 +70,24 @@ void main() {
     expect(worker.pendingCount, 1);
   });
 
+  test('serializes proof photo paths by tube type', () {
+    final task = SyncTaskModel(
+      taskId: 'photos-task',
+      actionType: SyncActionType.siteCompletion,
+      siteId: 'site-1',
+      payload: {'site_id': 'site-1'},
+      localPhotoPaths: const {
+        'edta': 'proofs/edta.jpg',
+        'serum': 'proofs/serum.jpg',
+      },
+      createdAt: DateTime.utc(2026, 12, 17),
+    );
+
+    final restored = SyncTaskModel.fromJson(task.toJson());
+
+    expect(restored.localPhotoPaths, task.localPhotoPaths);
+  });
+
   test(
     'processes queued tasks when connectivity returns in demo mode',
     () async {

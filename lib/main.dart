@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'features/auth/presentation/providers/auth_provider.dart';
 import 'core/network/supabase_client.dart';
 import 'core/router/app_router.dart';
 import 'core/storage/encrypted_hive_box.dart';
@@ -16,11 +17,37 @@ Future<void> main() async {
   runApp(const ProviderScope(child: MedRouteCourierApp()));
 }
 
-class MedRouteCourierApp extends ConsumerWidget {
+class MedRouteCourierApp extends ConsumerStatefulWidget {
   const MedRouteCourierApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MedRouteCourierApp> createState() => _MedRouteCourierAppState();
+}
+
+class _MedRouteCourierAppState extends ConsumerState<MedRouteCourierApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      ref.read(authStateProvider.notifier).lockScreen();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
 
     return MaterialApp.router(
